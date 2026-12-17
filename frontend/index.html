@@ -1,1 +1,156 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>YADAVFLIX - Movies & Entertainment</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090909;color:white;font-family:Arial,sans-serif}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:#101010;position:sticky;top:0;z-index:10;border-bottom:1px solid #292929}
+.logo{font-size:25px;font-weight:900;color:#e50914;letter-spacing:-1px}
+.logo span{color:white}
+nav{display:flex;gap:22px}
+nav a{color:#ccc;text-decoration:none;font-size:14px}
+nav a:hover{color:#e50914}
+.search{background:#202020;border:1px solid #383838;border-radius:7px;padding:10px;color:white;width:180px;outline:none}
+.hero{min-height:420px;padding:75px 7%;display:flex;align-items:center;background:linear-gradient(90deg,#090909 15%,rgba(9,9,9,.75) 55%,rgba(9,9,9,.15)),linear-gradient(0deg,#090909,transparent),url('https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg') center/cover}
+.hero-content{max-width:520px}
+.tag{color:#e50914;font-size:12px;font-weight:bold;letter-spacing:3px}
+.hero h1{font-size:48px;margin:15px 0}
+.hero p{color:#ccc;line-height:1.7;font-size:14px}
+.primary{background:#e50914;color:white;border:0;padding:13px 24px;border-radius:5px;font-weight:bold;margin-top:22px;cursor:pointer}
+.primary:hover{background:#b20710}
+main{padding:28px 5%}
+.section-title{font-size:22px;margin:15px 0 20px}
+.categories{display:flex;gap:10px;overflow-x:auto;padding:5px 0 18px}
+.chip{background:#202020;color:#ddd;border:1px solid #383838;padding:9px 17px;border-radius:25px;white-space:nowrap;cursor:pointer}
+.chip.active,.chip:hover{background:#e50914;border-color:#e50914;color:white}
+.movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:20px}
+.movie{background:#151515;border-radius:8px;overflow:hidden;cursor:pointer;transition:.2s}
+.movie:hover{transform:translateY(-5px)}
+.movie img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#252525}
+.movie-info{padding:11px}
+.movie h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.movie p{color:#aaa;font-size:12px;margin-top:7px}
+.rating{color:#ffc107}
+.status{text-align:center;color:#aaa;padding:35px;grid-column:1/-1}
+footer{margin-top:55px;padding:30px 5%;background:#101010;color:#888;text-align:center;font-size:13px}
+footer strong{color:#e50914}
+@media(max-width:650px){
+header{padding:0 4%;height:auto;min-height:65px;flex-wrap:wrap;gap:10px;padding-top:12px;padding-bottom:12px}
+nav{order:3;width:100%;overflow:auto;padding:8px 0}
+nav a{white-space:nowrap}
+.search{width:145px}
+.hero{min-height:350px;padding:45px 6%}
+.hero h1{font-size:35px}
+main{padding:20px 4%}
+.movies{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">YADAV<span>FLIX</span></div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#movies">Movies</a>
+    <a href="#categories">Categories</a>
+    <a href="#footer">About</a>
+  </nav>
+  <input class="search" id="search" placeholder="Search movies...">
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="tag">YOUR MOVIE DESTINATION</div>
+    <h1>Unlimited Movies.<br>One Destination.</h1>
+    <p>Explore movies from around the world. Discover new releases, popular titles, ratings and trailers — all in one place.</p>
+    <button class="primary" onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})">EXPLORE MOVIES →</button>
+  </div>
+</section>
+
+<main>
+  <h2 class="section-title" id="categories">Explore Categories</h2>
+  <div class="categories" id="categories-list">
+    <button class="chip active" data-category="popular">Popular</button>
+    <button class="chip" data-category="now_playing">Now Playing</button>
+    <button class="chip" data-category="top_rated">Top Rated</button>
+    <button class="chip" data-category="upcoming">Upcoming</button>
+  </div>
+
+  <h2 class="section-title" id="movies">Discover Movies</h2>
+  <div class="movies" id="movie-list">
+    <div class="status">Connecting to YADAVFLIX movie service...</div>
+  </div>
+</main>
+
+<footer id="footer">
+  <strong>YADAVFLIX</strong><br><br>
+  Discover movies from around the world.<br>
+  © 2026 YADAVFLIX. All rights reserved.
+</footer>
+
+<script>
+const list = document.getElementById("movie-list");
+const search = document.getElementById("search");
+let allMovies = [];
+
+async function loadMovies(category="popular"){
+  list.innerHTML='<div class="status">Loading movies...</div>';
+  try{
+    const response=await fetch(`/api/movies?category=${encodeURIComponent(category)}`);
+    if(!response.ok) throw new Error("Movie service unavailable");
+    const data=await response.json();
+    allMovies=data.results || data.movies || [];
+    renderMovies(allMovies);
+  }catch(error){
+    list.innerHTML='<div class="status">Movie catalogue is not connected yet. Backend setup is our next step.</div>';
+  }
+}
+
+function renderMovies(movies){
+  if(!movies.length){
+    list.innerHTML='<div class="status">No movies found.</div>';
+    return;
+  }
+  list.innerHTML=movies.map(movie=>`
+    <article class="movie">
+      <img src="${movie.poster || movie.poster_path || ''}" alt="${escapeText(movie.title || movie.name || 'Movie')}" loading="lazy">
+      <div class="movie-info">
+        <h3>${escapeText(movie.title || movie.name || 'Untitled')}</h3>
+        <p><span class="rating">★ ${Number(movie.rating || movie.vote_average || 0).toFixed(1)}</span> · ${escapeText(String(movie.release_date || movie.year || '').slice(0,4))}</p>
+      </div>
+    </article>
+  `).join("");
+}
+
+function escapeText(value){
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+search.addEventListener("input",()=>{
+  const query=search.value.toLowerCase().trim();
+  renderMovies(allMovies.filter(movie=>
+    (movie.title || movie.name || "").toLowerCase().includes(query)
+  ));
+});
+
+document.querySelectorAll(".chip").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelector(".chip.active")?.classList.remove("active");
+    button.classList.add("active");
+    loadMovies(button.dataset.category);
+  });
+});
+
+loadMovies();
+</script>
+</body>
+</html>
